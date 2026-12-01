@@ -6,7 +6,7 @@ from lupa import lua51 as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = ["Util.lua", "Compat.lua", "Core.lua", "Track.lua", "Events.lua", "Modern.lua", "Meter.lua", "Stats.lua", "Probe.lua",
-         "Export.lua", "Version.lua", "UI.lua"]
+         "Export.lua", "Version.lua", "Share.lua", "UI.lua"]
 
 
 def boot(forever=False, pre=None):
@@ -545,6 +545,38 @@ assert st == "10 3 nil", st
 # A client without the game's statistics (Classic Era): nothing is read and nothing breaks
 has, stats = run(False, 'M.Advance(12); M.Fire("PLAYER_LOGOUT"); return tostring(ns.HAS_STATS), tostring(ns.char.stats)')
 assert (has, stats) == ("false", "nil"), (has, stats)
+
+# ---- 0.3.27 ----
+# /hl share: off until it is turned on, and then to one player only. With both names it can start at once; the
+# game delivers a whisper only to "First-Last". A hello, the list of parts once the other side says go, the parts
+# it asks for, and done. Nothing is sent to anyone else, and "off" stops it.
+quiet, hello, listed, parts, done, off = run(True, '''
+local function sent(kind)
+    local n, to = 0, nil
+    for _, m in ipairs(M.sentAddon) do
+        if m.prefix == "HLSH1" and m.msg:sub(1, 1) == kind then n = n + 1; to = m.chan .. " " .. tostring(m.target) end
+    end
+    return n, to
+end
+ns.SharePush(); M.Advance(2)
+local quiet = sent("H")
+ns.ShareCommand("talenel unbroken")
+ns.SharePush()
+local _, to = sent("H")
+local sid = M.sentAddon[#M.sentAddon].msg:match("^H:(%d+):")
+M.Fire("CHAT_MSG_ADDON", "HLSH1", "O:" .. sid .. ":1", "WHISPER", "Talenel-Unbroken"); M.Advance(5)
+local listed = sent("M") >= 1
+M.Fire("CHAT_MSG_ADDON", "HLSH1", "W:" .. sid .. ":1:1:k.meta,k.counters", "WHISPER", "Talenel-Unbroken"); M.Advance(8)
+local p, d, f = sent("P"), sent("D"), sent("F")
+M.Fire("CHAT_MSG_ADDON", "HLSH1", "K:" .. sid .. ":2:100", "WHISPER", "Talenel-Unbroken"); M.Advance(1)
+local done = ns.shareLast.ok and HearthlogDB.shared[ns.key] ~= nil
+local others = 0
+for _, m in ipairs(M.sentAddon) do if m.prefix == "HLSH1" and m.target ~= "Talenel-Unbroken" then others = others + 1 end end
+ns.ShareCommand("off")
+local before = #M.sentAddon
+ns.SharePush(); M.Advance(2)
+return quiet, to, listed, p .. " " .. (d >= 2 and "data" or "none") .. " " .. f, done and others == 0, #M.sentAddon == before and HearthlogDB.settings.shareTo == nil''')
+assert (quiet, hello, listed, parts, done, off) == (0, "WHISPER Talenel-Unbroken", True, "2 data 1", True, True), (quiet, hello, listed, parts, done, off)
 
 # Forever: chat the game hides (text, sender or both) is no error, your own messages are counted where they are
 # sent, and a whisper counts too

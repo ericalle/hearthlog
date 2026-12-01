@@ -37,7 +37,9 @@ newer version, and `/hl who` shows who has it.
 | `/hl events [n]` | The last n events (default 10) |
 | `/hl top <group> [n]` | Top entries of a tally: `items`, `used`, `spells`, `skills`, `buffs`, `emotes`, `chat`, `gold` |
 | `/hl who` | Who in the guild and group has Hearthlog, and their versions |
-| `/hl linktest <name>` | Measures how fast your copy can talk to that player's copy, with a batch of filler messages |
+| `/hl linktest <First-Last>` | Measures how fast your copy can talk to that player's copy, with a batch of filler messages |
+| `/hl share <name>` | Share this character's journey with one player. See below |
+| `/hl push` | Share now, without waiting for the once-a-day turn |
 | `/hl version` | Your version and the releases page |
 | `/hl probe` | Probe status. `on`, `off`, `list` (top events seen) |
 | `/hl pause` | Stop recording until typed again or relog |
@@ -49,6 +51,25 @@ newer version, and `/hl who` shows who has it.
 | `/hl talents` | Which talent functions this client has and what they return |
 | `/hl logging` | Turns the game's own combat log file on, and on again at every login |
 | `/hl reset confirm` | Erase this character's journey |
+
+## Sharing your journey with a friend
+
+Off unless you turn it on.
+
+`/hl share <name>` sends your character's journey to that one player, in game. What goes is what `/hl export`
+holds for the character you are on, to that player and nobody else. It goes at most once a day, only what
+changed since the last time, and never while you are in a fight or a dungeon. A line in chat says when it
+starts and when it is done.
+
+| Command | What it does |
+|---|---|
+| `/hl share First-Last` | Turn it on for that player. With both names it is ready at once. With the first name alone it starts the first time that player is seen online |
+| `/hl share` | Who you are sharing with, and when it last went |
+| `/hl share off` | Stop |
+| `/hl push` | Send now |
+
+The player you name needs the listener, a separate addon, for anything to arrive. Without it nothing is sent
+beyond a hello that goes unanswered.
 
 ## Where the data is
 

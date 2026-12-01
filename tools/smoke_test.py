@@ -7,7 +7,7 @@ from lupa import lua51 as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.join(HERE, "..", "Hearthlog")
-FILES = ["Util.lua", "Compat.lua", "Core.lua", "Track.lua", "Events.lua", "Modern.lua", "Meter.lua", "Stats.lua", "Probe.lua", "Export.lua", "Version.lua", "UI.lua"]
+FILES = ["Util.lua", "Compat.lua", "Core.lua", "Track.lua", "Events.lua", "Modern.lua", "Meter.lua", "Stats.lua", "Probe.lua", "Export.lua", "Version.lua", "Share.lua", "UI.lua"]
 FOREVER = os.environ.get("HL_CLIENT") == "forever"
 
 rt = L.LuaRuntime(unpack_returned_tuples=True)

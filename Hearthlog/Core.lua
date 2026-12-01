@@ -589,13 +589,17 @@ SlashCmdList.HEARTHLOG = function(msg)
         if ns.WhoHasAddon then ns.WhoHasAddon() end
     elseif cmd == "linktest" then
         if ns.LinkTest then ns.LinkTest(arg) end
+    elseif cmd == "share" then
+        if ns.ShareCommand then ns.ShareCommand(arg) end
+    elseif cmd == "push" then
+        if ns.SharePush then ns.SharePush() end
     elseif cmd == "version" then
         Print(string.format("v%s  ·  %s", ns.VERSION, ns.URL))
     elseif cmd == "errors" then
         Print(string.format("%d errors caught this session; last %d:", ns.errorCount or 0, #ns.errors))
         for _, e in ipairs(ns.errors) do Print("  " .. e) end
     elseif cmd == "diag" then
-        local files = { "Util", "Compat", "Core", "Track", "Events", "Modern", "Meter", "Stats", "Probe", "Export", "Version", "UI" }
+        local files = { "Util", "Compat", "Core", "Track", "Events", "Modern", "Meter", "Stats", "Probe", "Export", "Version", "Share", "UI" }
         local missing = {}
         for _, f in ipairs(files) do if not (ns.LOADED and ns.LOADED[f]) then tinsert(missing, f) end end
         local v, b, d, iv = GetBuildInfo()
@@ -653,7 +657,7 @@ ns.On("PLAYER_ENTERING_WORLD", function(isLogin, isReload)
         if ns.Setting("loginLine") then Print(string.format("recording %s (session %d). /hl opens the log.", ns.key, ns.sessionIndex)) end
         -- A file that failed to load is worth a loud line, whatever the settings say
         local missing = {}
-        for _, f in ipairs({ "Util", "Compat", "Core", "Track", "Events", "Modern", "Meter", "Stats", "Probe", "Export", "Version", "UI" }) do
+        for _, f in ipairs({ "Util", "Compat", "Core", "Track", "Events", "Modern", "Meter", "Stats", "Probe", "Export", "Version", "Share", "UI" }) do
             if not (ns.LOADED and ns.LOADED[f]) then tinsert(missing, f) end
         end
         if #missing > 0 then Print("|cffff5555some files did not load:|r " .. table.concat(missing, ", ") .. " · /hl diag for details") end

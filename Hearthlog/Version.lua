@@ -160,7 +160,7 @@ end
 function ns.LinkTest(arg)
     local name, count, gap = strsplit(" ", strtrim(arg or ""))
     if not name or name == "" then
-        Print("/hl linktest <name> [count] [seconds between]: measures how fast this addon can talk to another player's copy. Both need this version.")
+        Print("/hl linktest <First-Last> [count] [seconds between]: measures how fast this addon can talk to another player's copy. Both names, with a hyphen.")
         return
     end
     if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then Print("this client cannot send addon messages") return end

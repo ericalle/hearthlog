@@ -1,5 +1,15 @@
 # Hearthlog changelog
 
+## 0.3.27
+- `/hl share <name>`: share your character's journey with one player, in game. Off unless you turn it on.
+  It sends what `/hl export` holds for the character you are on, to that player only, at most once a day
+  and only what changed since the last time. Not in a fight, not in a dungeon. `/hl share off` stops it,
+  `/hl push` sends now. The README has the details.
+- The link test from 0.3.25 came back: 150 of 150 messages between two players at 2,000 bytes a second,
+  none refused. Sharing is paced a little under that.
+- The game delivers a whisper to a two-name character only as First-Last with a hyphen. `/hl linktest`
+  and `/hl share` say so.
+
 ## 0.3.26
 - Groundwork for the year-end Wrapped. Nothing changes in what you see.
 
