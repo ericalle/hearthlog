@@ -578,6 +578,28 @@ ns.SharePush(); M.Advance(2)
 return quiet, to, listed, p .. " " .. (d >= 2 and "data" or "none") .. " " .. f, done and others == 0, #M.sentAddon == before and HearthlogDB.settings.shareTo == nil''')
 assert (quiet, hello, listed, parts, done, off) == (0, "WHISPER Talenel-Unbroken", True, "2 data 1", True, True), (quiet, hello, listed, parts, done, off)
 
+# ---- 0.3.29 ----
+# The player being shared with logs off half way. The game answers each whisper with a "No player named" line
+# in the sender's chat (seen in the game: hundreds of them, until the addon was switched off). The first one
+# ends the share. The same line about somebody else changes nothing, and neither does a hidden line.
+kept, stopped, after, said = run(True, '''
+ns.ShareCommand("talenel unbroken")
+ns.SharePush()
+local sid = M.sentAddon[#M.sentAddon].msg:match("^H:(%d+):")
+M.Fire("CHAT_MSG_ADDON", "HLSH1", "O:" .. sid .. ":1", "WHISPER", "Talenel Unbroken"); M.Advance(5)
+M.Fire("CHAT_MSG_ADDON", "HLSH1", "W:" .. sid .. ":1:1:k.meta,k.counters,k.sessions,k.records", "WHISPER", "Talenel Unbroken"); M.Advance(0.2)
+M.Fire("CHAT_MSG_SYSTEM", "No player named 'Danwar' is currently playing.")
+M.Fire("CHAT_MSG_SYSTEM", M.SECRET)
+local kept = ns.ShareInternals.state() ~= nil
+M.Fire("CHAT_MSG_SYSTEM", "No player named 'Talenel Unbroken' is currently playing.")
+local stopped = ns.ShareInternals.state() == nil and not ns.shareLast.ok
+local before = #M.sentAddon
+M.Advance(30)
+local said = false
+for _, line in ipairs(M.printed or {}) do if tostring(line):find("went offline", 1, true) then said = true end end
+return kept, stopped, #M.sentAddon - before, said''')
+assert (kept, stopped, after, said) == (True, True, 0, True), (kept, stopped, after, said)
+
 # Forever: chat the game hides (text, sender or both) is no error, your own messages are counted where they are
 # sent, and a whisper counts too
 errors, messages, chans = run(True, '''

@@ -1,5 +1,10 @@
 # Hearthlog changelog
 
+## 0.3.29
+- If the player you share with logged off in the middle of a share, your chat filled with "No player named
+  ... is currently playing", one line for every message, and it did not stop. Sorry about that one. The
+  share now ends at the first of those lines. What already arrived is kept, and the rest goes next time.
+
 ## 0.3.28
 - Sharing stopped dead after the first part or two. Each part goes with a checksum, and it was written
   in a way the game refuses for numbers above about two billion ("integer overflow"). Half of all

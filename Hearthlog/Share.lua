@@ -485,6 +485,21 @@ local function OnMessage(message, sender, channel)
     end
 end
 
+-- The player being shared with went offline, or was never on. The game answers every whisper to them with
+-- "No player named 'X' is currently playing." in this player's chat. Seen in the game: the other player
+-- logged off during a share and the chat here filled with that line, one for every message, until the
+-- addon was switched off. The first such line ends the share.
+local NOT_FOUND = "^" .. ((ERR_CHAT_PLAYER_NOT_FOUND_S or "No player named '%s' is currently playing.")
+    :gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%s", "(.+)")) .. "$"
+ns.On("CHAT_MSG_SYSTEM", function(msg)
+    local t = tx
+    if not t or type(msg) ~= "string" then return end
+    local who = msg:match(NOT_FOUND)
+    if who and ns.PlayerName(who):lower() == ns.PlayerName(t.to):lower() then
+        Stop(t.started and "they went offline. What arrived is kept, the rest goes next time." or "they are not online")
+    end
+end)
+
 ns.On("PLAYER_LOGIN", function()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
 end)
