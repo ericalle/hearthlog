@@ -117,7 +117,12 @@ local function Adler(s)
     end
     return b * 65536 + a
 end
-local function Hash(s) return string.format("%08x%x", Adler(s), #s) end
+-- A checksum can be as large as 4,294,967,295, and "%d" cannot write that here: the game stops with
+-- "integer overflow attempting to store" for anything from 2,147,483,648 up (seen in the game, with
+-- string.format("%d", 3000000000)). Half of all checksums are that large, so the first share stopped
+-- dead at the first such part. They are written with "%.0f", which has no such limit.
+local function Big(n) return string.format("%.0f", n) end
+local function Hash(s) return Big(Adler(s)) .. "." .. tostring(#s) end
 
 -- The same packing as /hl export: LZW with 16-bit codes, then base64
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -279,7 +284,7 @@ local function Refill(t)
         end
         local data = Pack(t.text[id] or "{}")
         local chunks = math.max(1, math.ceil(#data / PAYLOAD))
-        t.buf, t.bi = { string.format("P:%d:%d:%d:%d:%d", t.sid, t.wi, chunks, #data, Adler(data)) }, 1
+        t.buf, t.bi = { string.format("P:%d:%d:%d:%d:", t.sid, t.wi, chunks, #data) .. Big(Adler(data)) }, 1
         for n = 1, chunks do
             t.buf[#t.buf + 1] = string.format("D:%d:%d:%d:", t.sid, t.wi, n) .. data:sub((n - 1) * PAYLOAD + 1, n * PAYLOAD)
         end
@@ -292,7 +297,18 @@ local function Refill(t)
     end
     return false
 end
+local Step
+-- One turn of sending. Whatever goes wrong in it, the transfer is ended and says so: it used to be left
+-- hanging, neither sending nor stopped, until the next reload.
 Pump = function()
+    local t = tx
+    local ok, err = pcall(Step)
+    if not ok then
+        if ns.NoteError then ns.NoteError("share", err) end
+        if tx == t and t then Stop("something went wrong while sending (/hl errors has it)") end
+    end
+end
+Step = function()
     local t = tx
     if not t or t.pumping == false then return end
     if Busy() then ns.After(2, Pump) return end

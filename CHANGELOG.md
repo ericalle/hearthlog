@@ -1,5 +1,11 @@
 # Hearthlog changelog
 
+## 0.3.28
+- Sharing stopped dead after the first part or two. Each part goes with a checksum, and it was written
+  in a way the game refuses for numbers above about two billion ("integer overflow"). Half of all
+  checksums are that large. They are written safely now.
+- A share that hits an error ends and says so. It used to be left hanging until the next reload.
+
 ## 0.3.27
 - `/hl share <name>`: share your character's journey with one player, in game. Off unless you turn it on.
   It sends what `/hl export` holds for the character you are on, to that player only, at most once a day
