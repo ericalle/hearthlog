@@ -137,6 +137,30 @@ end
 _G.GetBuildInfo = function() return "1.15.9", "60000", "2026-10-01", 11509 end
 M.forever = false -- set by M.ForeverMode() before the addon loads
 function M.ForeverMode()
+    -- The game's statistics: { id, name, text }. Read through the achievement functions, as in the game.
+    M.stats = {
+        { 1197, "Total kills", "4,464" }, { 1198, "Total kills that grant experience or honor", "3,696" },
+        { 1487, "Total Killing Blows", "2,467" }, { 60, "Total deaths", "125" }, { 98, "Quests completed", "302" },
+        { 349, "Flight paths taken", "101" }, { 114, "Deaths from falling", "5" }, { 345, "Health potions consumed", "--" },
+        { 328, "Total gold acquired", "85|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t 5|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 59|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t" },
+        { 1336, "Creature type killed the most", "2333 (Humanoid)" },
+    }
+    M.SetStat = function(id, text) for _, s in ipairs(M.stats) do if s[1] == id then s[3] = text end end end
+    _G.GetStatisticsCategoryList = function() return { 130 } end
+    _G.GetCategoryNumAchievements = function() return #M.stats end
+    local oneAchievement = _G.GetAchievementInfo
+    _G.GetAchievementInfo = function(a, b)
+        if b ~= nil then
+            local s = M.stats[b]
+            if s then return s[1], s[2] end
+            return nil
+        end
+        if oneAchievement then return oneAchievement(a) end
+    end
+    _G.GetStatistic = function(id)
+        for _, s in ipairs(M.stats) do if s[1] == id then return s[3] end end
+        return "--"
+    end
     -- The Forever client: interface 16001, the modern API, no combat log for addons
     M.forever = true
     _G.GetBuildInfo = function() return "1.60.1", "70205", "2026-11-04", 16001 end

@@ -1,5 +1,8 @@
 # Hearthlog changelog
 
+## 0.3.26
+- Groundwork for the year-end Wrapped. Nothing changes in what you see.
+
 ## 0.3.25
 - `/hl linktest <name>`: measures how fast your copy of the addon can talk to another player's copy.
   It whispers a batch of hidden addon messages (40 of 200 bytes by default) and their copy answers with

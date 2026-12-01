@@ -2,7 +2,7 @@
 ## Title: Hearthlog
 ## Notes: Tracks your character's journey (path, events, sessions) for a map replay and a possible year-end Wrapped.
 ## Author: Eric Allen
-## Version: 0.3.25
+## Version: 0.3.26
 ## SavedVariables: HearthlogDB
 ## X-Website: https://github.com/ericalle/hearthlog
 
@@ -13,6 +13,7 @@ Track.lua
 Events.lua
 Modern.lua
 Meter.lua
+Stats.lua
 Probe.lua
 Export.lua
 Version.lua

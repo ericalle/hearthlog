@@ -5,7 +5,7 @@ import os, re, sys
 from lupa import lua51 as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ["Util.lua", "Compat.lua", "Core.lua", "Track.lua", "Events.lua", "Modern.lua", "Meter.lua", "Probe.lua",
+FILES = ["Util.lua", "Compat.lua", "Core.lua", "Track.lua", "Events.lua", "Modern.lua", "Meter.lua", "Stats.lua", "Probe.lua",
          "Export.lua", "Version.lua", "UI.lua"]
 
 
@@ -498,6 +498,53 @@ local last = M.sentAddon[#M.sentAddon]
 return batch .. " " .. to, rec.results, rec.got, rec.role .. " " .. rec.to .. " " .. rec.gotBytes, answer, last.msg:match("^(R:77:4:%d+):") .. " " .. last.target''')
 assert (sent, got, kept, answer, report) == ("6 Danwar/WHISPER/200", 5, "send Danwar 1000", "Rhonrir-TestRealm", "R:77:4:796 Rhonrir-TestRealm"), (sent, refused, got, kept, answer, report)
 assert "3 x1" in refused and "0 x5" in refused, refused
+
+# ---- 0.3.26 ----
+# Forever: the game's own totals for the character are read at login and logout. The first reading is kept
+# whole (a count, money in copper, a count with a name as text, nothing for an empty one). A session keeps
+# what the watched totals gained in it. Totals that moved between a logout and the next login, with /played
+# moved too, are a stretch the addon was not there for; without /played moving they are only the game being late.
+base, names, sess, gaps, away, late = run(True, '''
+M.Advance(12)
+local st = ns.char.stats
+local base = st.base.v[1197] .. " " .. st.base.v[328] .. " " .. st.base.s[1336] .. " " .. tostring(st.base.v[345]) .. " " .. tostring(st.base.c.kills)
+local names = HearthlogDB.statNames[1487]
+M.SetStat(1197, "4,469"); M.SetStat(60, "126"); M.SetStat(114, "6")
+M.Fire("PLAYER_LOGOUT")
+local s = ns.char.sessions[#ns.char.sessions].st
+local sess = tostring(s[1197]) .. " " .. tostring(s[60]) .. " " .. tostring(s[114]) -- deaths from falling is not a watched one
+-- two hours on another computer
+M.SetStat(1197, "4,569"); M.SetStat(98, "310")
+M.Fire("TIME_PLAYED_MSG", ns.playedAt.total + 7200, 100)
+ns.StatsInternals.Login(0)
+local g = st.gaps[1]
+local gaps = #st.gaps .. " " .. g.d[1197] .. " " .. g.d[98] .. " " .. g.hrs
+-- the game late with a total, no time away
+M.SetStat(1197, "4,572")
+M.Fire("TIME_PLAYED_MSG", ns.playedAt.total + 20, 100)
+ns.StatsInternals.Login(0)
+return base, names, sess, gaps, st.away[1197], #st.gaps .. " " .. st.last.v[1197]''')
+assert (base, names, sess) == ("4464 850559 2333 (Humanoid) nil 0", "Total Killing Blows", "5 1 nil"), (base, names, sess)
+assert (gaps, away, late) == ("1 100 8 2", 100, "1 4572"), (gaps, away, late)
+
+# Forever: a dungeon run keeps what the watched totals gained in it, a reload inside included
+st = run(True, '''
+M.Advance(12)
+M.inInstance, M.instanceName = true, "Deadmines"
+M.Fire("PLAYER_ENTERING_WORLD", false, false); M.Advance(3)
+M.SetStat(1197, "4,470"); M.SetStat(1487, "2,469")
+M.Fire("PLAYER_ENTERING_WORLD", false, true); M.Advance(12) -- a reload inside
+M.SetStat(1197, "4,474"); M.SetStat(1487, "2,470")
+M.inInstance, M.instanceName = false, nil
+M.Fire("PLAYER_ENTERING_WORLD", false, false); M.Advance(12)
+local out
+for _, e in ipairs(ns.char.events) do if e.k == "INST_OUT" then out = e end end
+return out.st[1197] .. " " .. out.st[1487] .. " " .. tostring(ns.char.stats.run)''')
+assert st == "10 3 nil", st
+
+# A client without the game's statistics (Classic Era): nothing is read and nothing breaks
+has, stats = run(False, 'M.Advance(12); M.Fire("PLAYER_LOGOUT"); return tostring(ns.HAS_STATS), tostring(ns.char.stats)')
+assert (has, stats) == ("false", "nil"), (has, stats)
 
 # Forever: chat the game hides (text, sender or both) is no error, your own messages are counted where they are
 # sent, and a whisper counts too

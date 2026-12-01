@@ -676,12 +676,15 @@ local function InstanceCheck()
         if instance then
             local out = Event("INST_OUT", { n = instance.n, dur = Now() - instance.t0, kills = instance.kills, deaths = instance.deaths })
             if out and ns.CloseRun then ns.CloseRun(out) end
+            if out and ns.StatsRunEnd then ns.StatsRunEnd(out) end
         end
         instance = { n = name, kind = kind, t0 = Now(), kills = 0, deaths = 0 }
         Event("INST_IN", { n = name, kind = kind, party = #party > 0 and ns.CopyArray(party) or nil })
+        if ns.StatsRunStart then ns.StatsRunStart(name) end
     elseif not inInst and instance then
         local out = Event("INST_OUT", { n = instance.n, dur = Now() - instance.t0, kills = instance.kills, deaths = instance.deaths })
         if out and ns.CloseRun then ns.CloseRun(out) end
+        if out and ns.StatsRunEnd then ns.StatsRunEnd(out) end
         instance = nil
     end
 end
