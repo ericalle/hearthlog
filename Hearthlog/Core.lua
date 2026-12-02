@@ -330,6 +330,72 @@ local function InitChar()
         if lastGuild ~= 0 and char.meta.guild == nil then char.meta.guild = lastGuild end
         char.meta.cleaned = 15
     end
+    -- Two kinds of entry were written more than once, and counted each time:
+    --   a death the game reported twice (until 0.3.30): a second copy within seconds, with no coming
+    --   back to life between;
+    --   an honorable kill on Forever (until 0.3.21): one copy for each time the game sent its event, all
+    --   in the same second.
+    -- One pass, once, takes the extra copies out of the log and out of the counts made from them, so the
+    -- numbers shown in game are the ones that happened.
+    if (char.meta.cleaned or 0) < 30 then
+        local c, t = char.counters, char.tallies
+        local function Less(counter)
+            if type(c[counter]) == "number" then c[counter] = math.max(0, c[counter] - 1) end
+        end
+        local function Untally(group, id)
+            local rec = id ~= nil and type(t[group]) == "table" and t[group][id]
+            if type(rec) ~= "table" then return false end
+            rec.n = (rec.n or 1) - 1
+            if rec.n <= 0 then t[group][id] = nil end
+            return true
+        end
+        local forever = (char.meta.client or (ns.ClientName and ns.ClientName())) == "forever"
+        local kept, lastDeath, lastKill, inRun, deaths, kills = {}, nil, nil, {}, 0, 0
+        for _, e in ipairs(char.events) do
+            local keep = true
+            if e.k == "ALIVE" and not e.ghost then
+                lastDeath = nil
+            elseif e.k == "DEATH" then
+                if lastDeath and (e.t or 0) - (lastDeath.t or 0) <= 30 then
+                    keep, deaths = false, deaths + 1
+                    Less("deaths")
+                    if e.pvp then
+                        Less("pvpDeaths")
+                        if e.by and not Untally("killedByPlayers", ns.ShortName(e.by)) then
+                            Untally("killedByPlayers", ns.PlayerName(e.by))
+                        end
+                    elseif not e.friendly and not Untally("killers", e.npc) then
+                        Untally("killers", e.by)
+                    end
+                    if e.inst then inRun[e.inst] = (inRun[e.inst] or 0) + 1 end
+                else
+                    lastDeath = e
+                end
+            elseif e.k == "PVP_KILL" and forever then
+                if lastKill and e.t == lastKill.t and e.who == lastKill.who then
+                    keep, kills = false, kills + 1
+                    Less("pvpKills")
+                    Less("honorKills")
+                    Untally("pvpKills", e.who)
+                else
+                    lastKill = e
+                end
+            elseif e.k == "INST_OUT" and e.n and inRun[e.n] then
+                -- the run's own death count was made from the same reports
+                if type(e.deaths) == "number" then e.deaths = math.max(0, e.deaths - inRun[e.n]) end
+                inRun[e.n] = nil
+            end
+            if keep then kept[#kept + 1] = e end
+        end
+        char.events = kept
+        char.meta.cleaned = 30
+        if deaths + kills > 0 then
+            local parts = {}
+            if deaths > 0 then parts[#parts + 1] = deaths .. (deaths == 1 and " death" or " deaths") end
+            if kills > 0 then parts[#parts + 1] = kills .. (kills == 1 and " PvP kill" or " PvP kills") end
+            Print(table.concat(parts, " and ") .. " had been logged more than once. The extra copies are gone, so those totals are lower now, and right.")
+        end
+    end
     if ns.db.settings and ns.db.settings.ui ~= "b" then ns.db.settings.ui = "b" end
     -- Spells the game casts on its own (login effect, auto attack) are not casts; drop any already tallied
     for id in pairs(ns.AUTO_SPELLS or {}) do char.tallies.spells[id] = nil end

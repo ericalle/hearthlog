@@ -1,5 +1,12 @@
 # Hearthlog changelog
 
+## 0.3.31
+- Deaths that were logged twice before 0.3.30 are taken back out the first time you log in, along with
+  what was counted from them: PvP deaths, who killed you, deaths per dungeon run.
+- The same pass removes the repeated honorable kills that versions before 0.3.21 wrote, where one kill
+  could show up four times or more.
+- If it finds any, it says how many. Those totals drop to what actually happened. Nothing else changes.
+
 ## 0.3.30
 - A death could be logged twice. For some characters the game reports one death two times, a second or
   two apart, and both were counted: one record had 109 deaths where 64 happened. A second report before

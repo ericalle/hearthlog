@@ -615,6 +615,47 @@ M.dead = true; M.Fire("PLAYER_DEAD"); M.Fire("PLAYER_DEAD")
 return first, n, ns.char.counters.deaths''')
     assert (deaths, events, again) == (1, 1, 2), (forever, deaths, events, again)
 
+# What earlier versions wrote more than once is taken out again at the next login, once, with the counts made
+# from it: a death reported twice (second copy within seconds, no coming back to life between), and on Forever
+# an honorable kill written for every time the game sent its event. Two deaths with a revival between, a death
+# long after another, and kills in different seconds all stay. The run's own death count follows.
+TWICE = '''HearthlogDB = { chars = { ["Zinther-TestRealm"] = { sessions = {}, pos = {}, meta = { cleaned = %d, client = "forever" },
+events = {
+    { k = "DEATH", t = 100, z = "A", by = "Scarlet Myrmidon", npc = 4295 },
+    { k = "DEATH", t = 101, z = "A", by = "Scarlet Myrmidon", npc = 4295 },
+    { k = "ALIVE", t = 110, ghost = true },
+    { k = "ALIVE", t = 160, dur = 60 },
+    { k = "DEATH", t = 170, z = "A", by = "Dark Ginger", pvp = true },
+    { k = "DEATH", t = 182, z = "A", by = "Dark Ginger", pvp = true },
+    { k = "ALIVE", t = 185, dur = 15 },
+    { k = "DEATH", t = 190, z = "A", by = "Dark Ginger", pvp = true },
+    { k = "ALIVE", t = 400, dur = 210 },
+    { k = "INST_IN", t = 500, n = "Arathi Basin" },
+    { k = "DEATH", t = 510, inst = "Arathi Basin", z = "Arathi Basin" },
+    { k = "DEATH", t = 510, inst = "Arathi Basin", z = "Arathi Basin" },
+    { k = "PVP_KILL", t = 520, who = "Babe" }, { k = "PVP_KILL", t = 520, who = "Babe" },
+    { k = "PVP_KILL", t = 520, who = "Babe" }, { k = "PVP_KILL", t = 520, who = "Babe" },
+    { k = "PVP_KILL", t = 526, who = "Babe" }, { k = "PVP_KILL", t = 526, who = "Mira" },
+    { k = "DEATH", t = 900, inst = "Arathi Basin", z = "Arathi Basin" },
+    { k = "INST_OUT", t = 1000, n = "Arathi Basin", deaths = 3 },
+},
+counters = { deaths = 8, pvpDeaths = 3, pvpKills = 6, honorKills = 7 },
+tallies = { killers = { [4295] = { n = 2, nm = "Scarlet Myrmidon" } }, killedByPlayers = { ["Dark Ginger"] = { n = 3 } },
+    pvpKills = { Babe = { n = 5 }, Mira = { n = 1 } } },
+} } }'''
+LOOK = '''
+local c = ns.char
+local d, k, run = 0, 0, nil
+for _, e in ipairs(c.events) do
+    if e.k == "DEATH" then d = d + 1 elseif e.k == "PVP_KILL" then k = k + 1 elseif e.k == "INST_OUT" then run = e.deaths end
+end
+return table.concat({ d, k, run, c.counters.deaths, c.counters.pvpDeaths, c.counters.pvpKills, c.counters.honorKills,
+    c.tallies.killers[4295].n, c.tallies.killedByPlayers["Dark Ginger"].n, c.tallies.pvpKills.Babe.n, c.meta.cleaned }, " ")'''
+out = run(True, LOOK, pre=TWICE % 15)
+assert out == "5 3 2 5 2 3 4 1 2 2 30", out
+out = run(True, LOOK, pre=TWICE % 30) # done once: a record already gone over is left alone
+assert out == "8 6 3 8 3 6 7 2 3 5 30", out
+
 # Forever: chat the game hides (text, sender or both) is no error, your own messages are counted where they are
 # sent, and a whisper counts too
 errors, messages, chans = run(True, '''
