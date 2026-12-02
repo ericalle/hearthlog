@@ -589,6 +589,10 @@ end)
 -- Death and life
 -- ---------------------------------------------------------
 ns.On("PLAYER_DEAD", function()
+    -- The game can send this twice for one death, a moment apart (seen in one character's record: 45 of 64
+    -- deaths written twice, most within two seconds, one twelve seconds later). Coming back to life clears
+    -- deadSince, so while it is set and fresh this is the same death again.
+    if deadSince and Now() - deadSince <= 30 then return end
     deadSince = Now()
     Count("deaths")
     if instance then instance.deaths = instance.deaths + 1 end

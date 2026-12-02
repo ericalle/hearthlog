@@ -600,6 +600,21 @@ for _, line in ipairs(M.printed or {}) do if tostring(line):find("went offline",
 return kept, stopped, #M.sentAddon - before, said''')
 assert (kept, stopped, after, said) == (True, True, 0, True), (kept, stopped, after, said)
 
+# ---- 0.3.30 ----
+# The game can report one death twice, a moment apart (one character's record: 45 of 64 deaths written twice).
+# The second report is the same death. Dying again after coming back to life is a new one, however soon.
+for forever in (False, True):
+    deaths, events, again = run(forever, '''
+M.dead = true; M.Fire("PLAYER_DEAD"); M.Advance(1); M.Fire("PLAYER_DEAD"); M.Advance(11); M.Fire("PLAYER_DEAD")
+local n = 0
+for _, e in ipairs(ns.char.events) do if e.k == "DEATH" then n = n + 1 end end
+local first = ns.char.counters.deaths
+M.ghost = true; M.Fire("PLAYER_ALIVE"); M.Advance(5)
+M.dead, M.ghost = false, false; M.Fire("PLAYER_UNGHOST"); M.Advance(2)
+M.dead = true; M.Fire("PLAYER_DEAD"); M.Fire("PLAYER_DEAD")
+return first, n, ns.char.counters.deaths''')
+    assert (deaths, events, again) == (1, 1, 2), (forever, deaths, events, again)
+
 # Forever: chat the game hides (text, sender or both) is no error, your own messages are counted where they are
 # sent, and a whisper counts too
 errors, messages, chans = run(True, '''

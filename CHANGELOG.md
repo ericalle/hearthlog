@@ -1,5 +1,10 @@
 # Hearthlog changelog
 
+## 0.3.30
+- A death could be logged twice. For some characters the game reports one death two times, a second or
+  two apart, and both were counted: one record had 109 deaths where 64 happened. A second report before
+  you are back on your feet is now the same death. Deaths already logged twice stay as they are for now.
+
 ## 0.3.29
 - If the player you share with logged off in the middle of a share, your chat filled with "No player named
   ... is currently playing", one line for every message, and it did not stop. Sorry about that one. The
