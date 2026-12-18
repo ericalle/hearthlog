@@ -388,9 +388,9 @@ fire("PLAYER_LOGOUT")
 local char = HearthlogDB.chars["Zinther-TestRealm"]
 local kinds = {}
 for _, e in ipairs(char.events) do kinds[e.k] = (kinds[e.k] or 0) + 1 end
-return char, kinds, ns.ExportString()
+return char, kinds, ns.ExportString(true), ns.ExportString()
 ''', ns)
-char, kinds, export_str = script
+char, kinds, export_str, short_str = script
 export_len = len(export_str)
 errors = [line for line in M.printed.values() if ("handler error" in line or "error in " in line)]
 if errors:
@@ -418,6 +418,13 @@ assert dchar["counters"]["kills"] == c.kills, "export round-trip: kills differ"
 assert len(dchar["events"]) == len(char.events), "export round-trip: event count differs"
 assert len(dchar["pos"][0]) == len(char.pos[1]), "export round-trip: pos chunks differ"
 assert dec["maps"][1412]["name"] == "Mulgore", "export round-trip: maps missing"
+# /hl export without "full" is the short one: the same totals, no steps walked, only the events that mark something
+short = decode_export(short_str)["chars"]["Zinther-TestRealm"]
+assert short["short"] == 25 and "pos" not in short, "short export: marker or steps"
+assert short["counters"]["kills"] == c.kills and len(short["sessions"]) == len(char.sessions), "short export: totals or sessions differ"
+assert 0 < len(short["events"]) < len(char.events) and not [e for e in short["events"] if e["k"] in ("KILL", "GOLD", "FIGHT", "ZONE")], "short export: events"
+assert len(short_str) < len(export_str), "short export is not shorter"
+print("short export: %d bytes against %d, %d of %d events" % (len(short_str), len(export_str), len(short["events"]), len(char.events)))
 if not FOREVER:
     assert c.duels == 1, "duels should be 1 (the declined request is not a duel)"
     assert c.duelRequests == 1, "one declined duel request expected"

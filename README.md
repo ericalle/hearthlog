@@ -43,7 +43,8 @@ newer version, and `/hl who` shows who has it.
 | `/hl version` | Your version and the releases page |
 | `/hl probe` | Probe status. `on`, `off`, `list` (top events seen) |
 | `/hl pause` | Stop recording until typed again or relog |
-| `/hl export` | The character's data as one compressed string you can copy |
+| `/hl export` | A short summary of the character as one string you can copy: totals, top lists, levels, deaths, dungeon runs |
+| `/hl export full` | Everything recorded, every event and every step. Long. The saved file holds the same |
 | `/hl debug` | Print handler errors to chat |
 | `/hl errors` | Errors the addon caught this session |
 | `/hl diag` | Which client this is, which files loaded and which game functions exist |
@@ -56,7 +57,7 @@ newer version, and `/hl who` shows who has it.
 
 Off unless you turn it on.
 
-`/hl share <name>` sends your character's journey to that one player, in game. What goes is what `/hl export`
+`/hl share <name>` sends your character's journey to that one player, in game. What goes is what `/hl export full`
 holds for the character you are on, to that player and nobody else. It goes at most once a day, only what
 changed since the last time, and never while you are in a fight or a dungeon. A line in chat says when it
 starts and when it is done.

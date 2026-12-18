@@ -656,6 +656,47 @@ assert out == "5 3 2 5 2 3 4 1 2 2 30", out
 out = run(True, LOOK, pre=TWICE % 30) # done once: a record already gone over is left alone
 assert out == "8 6 3 8 3 6 7 2 3 5 30", out
 
+# ---- 0.3.32 ----
+# /hl export is the short one: every list cut to its 25 biggest (by amount where there is one, else by count)
+# with the rest added up beside it, only the events that mark something and those without their bulk, and no
+# steps walked. /hl export full is the whole record. Both decode in tools/load.py.
+sys.path.insert(0, HERE)
+from load import decode_export
+short_str, full_str, said = run(True, '''
+local c = ns.char
+for i = 1, 40 do
+    ns.Tally("items", 3000 + i, "Item " .. i); c.tallies.items[3000 + i].n = i
+    ns.Tally("damageTo", "Mob " .. i, "Mob " .. i); c.tallies.damageTo["Mob " .. i].n = 41 - i; c.tallies.damageTo["Mob " .. i].d = i * 100
+end
+local ev = c.events
+ev[#ev + 1] = { k = "KILL", t = 5000, n = "Mob 1", xp = 40 }
+ev[#ev + 1] = { k = "LEVEL", t = 5001, v = 11, z = "Durotar", gold = 5, gear = { [1] = 10033 }, talents = "Nightfall 2" }
+ev[#ev + 1] = { k = "DEATH", t = 5002, z = "Durotar", by = "Mob 2", npc = 99, x = 10, y = 20, m = 1411, party = { "Danwar:WARRIOR" } }
+ev[#ev + 1] = { k = "INST_OUT", t = 5003, n = "Ragefire Chasm", kills = 51, deaths = 0, dur = 2295, mobs = { Trogg = 30 }, party = { "Danwar:WARRIOR" } }
+ev[#ev + 1] = { k = "BOSS", t = 5004, n = "Taragaman", win = true, dur = 40 }
+ev[#ev + 1] = { k = "GOLD", t = 5005, c = 100 }
+c.pos[1] = { "0,1411,300,717,f" }
+SlashCmdList.HEARTHLOG("export"); SlashCmdList.HEARTHLOG("export full")
+local said = {}
+for _, line in ipairs(M.printed) do if tostring(line):find("export", 1, true) then said[#said + 1] = tostring(line) end end
+return ns.ExportString(), ns.ExportString(true), table.concat(said, " | ")''')
+short = decode_export(short_str)["chars"]["Zinther-TestRealm"]
+full = decode_export(full_str)["chars"]["Zinther-TestRealm"]
+items, dmg = short["tallies"]["items"], short["tallies"]["damageTo"]
+assert len(items) == 25 and sorted(v["n"] for v in items.values()) == list(range(16, 41)), sorted(v["n"] for v in items.values())
+assert short["left"]["items"]["k"] == 15 and short["left"]["items"]["n"] == sum(range(1, 16)), short["left"]["items"]
+assert len(dmg) == 25 and min(v["d"] for v in dmg.values()) == 1600 and short["left"]["damageTo"]["d"] == sum(i * 100 for i in range(1, 16)), short["left"]["damageTo"]
+kinds = sorted(e["k"] for e in short["events"])
+assert [k for k in kinds if k in ("BOSS", "DEATH", "INST_OUT", "LEVEL")] == ["BOSS", "DEATH", "INST_OUT", "LEVEL"] and "KILL" not in kinds and "GOLD" not in kinds, kinds
+by = {e["k"]: e for e in short["events"]}
+assert by["DEATH"]["x"] == 10 and by["DEATH"]["by"] == "Mob 2" and "party" not in by["DEATH"] and "npc" not in by["DEATH"], by["DEATH"]
+assert by["LEVEL"]["v"] == 11 and "gear" not in by["LEVEL"] and "talents" not in by["LEVEL"], by["LEVEL"]
+assert by["INST_OUT"]["kills"] == 51 and "mobs" not in by["INST_OUT"], by["INST_OUT"]
+assert short["short"] == 25 and "pos" not in short and short["counters"] == full["counters"], "short export: marker, steps or totals"
+assert len(full["tallies"]["items"]) == 40 and "pos" in full and not full.get("short"), "full export is the whole record"
+assert any(e["k"] == "LEVEL" and "gear" in e for e in full["events"]), "full export keeps the bulk"
+assert "Totals, top lists" in said and "full export:" in said, said
+
 # Forever: chat the game hides (text, sender or both) is no error, your own messages are counted where they are
 # sent, and a whisper counts too
 errors, messages, chans = run(True, '''

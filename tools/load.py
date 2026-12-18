@@ -65,7 +65,8 @@ def _lzw_decode(data: bytes) -> bytes:
 
 
 def decode_export(text: str):
-    """Turn an /hl export string (HL2:...) into a HearthlogDB-shaped dict."""
+    """Turn an /hl export string (HL2:...) into a HearthlogDB-shaped dict. Both kinds: the short one
+    (/hl export, its character carries short = <entries kept per list>) and the whole record (/hl export full)."""
     import base64
     text = text.strip()
     if text.startswith("HL2:"):
@@ -157,6 +158,11 @@ def load_db(db, source=""):
     for key, char in (db.get("chars") or {}).items():
         chars[key] = {"meta": char.get("meta", {}), "counters": char.get("counters", {}),
                       "tallies": char.get("tallies", {}), "source": source}
+        if char.get("short"):
+            # /hl export without "full": lists hold their top entries only ("left" adds up the rest per list),
+            # the events are the ones that mark something, and there are no steps walked
+            chars[key]["short"] = char.get("short")
+            chars[key]["left"] = char.get("left") or {}
         sessions = char.get("sessions") or []
         pos = char.get("pos") or {}
         if isinstance(pos, list):

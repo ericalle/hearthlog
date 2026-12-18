@@ -4,7 +4,7 @@ local Print = ns.Print
 -- =========================================================
 -- SHARE: send this character's journey to one named player, in game
 -- =========================================================
--- Off unless the player turns it on with /hl share <name>. It then sends what /hl export would hold,
+-- Off unless the player turns it on with /hl share <name>. It then sends what /hl export full would hold,
 -- to that one character and nobody else, as hidden addon messages by whisper. Only what has changed
 -- since the last time is sent.
 --
@@ -423,7 +423,7 @@ function ns.ShareCommand(arg)
     end
     name = Proper((name:gsub("%s+", "-")))
     ns.db.settings.shareTo, ns.db.settings.shareAddr = name, nil
-    Print(string.format("sharing with %s is on: what /hl export holds, to that player only, at most once a day. /hl share off stops it.", name))
+    Print(string.format("sharing with %s is on: this character's whole record, to that player only, at most once a day. /hl share off stops it.", name))
 end
 
 -- The listener says it is here (heard on guild or group). That is also where its address comes from when

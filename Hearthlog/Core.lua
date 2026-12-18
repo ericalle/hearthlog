@@ -615,7 +615,7 @@ SlashCmdList.HEARTHLOG = function(msg)
     elseif cmd == "probe" then
         if ns.ProbeCommand then ns.ProbeCommand(arg) end
     elseif cmd == "export" then
-        if ns.ShowExport then ns.ShowExport() end
+        if ns.ShowExport then ns.ShowExport(arg) end
     elseif cmd == "events" then
         local n = tonumber(arg) or 10
         local list = ns.char.events
@@ -695,7 +695,7 @@ SlashCmdList.HEARTHLOG = function(msg)
         OpenSession(false)
         Print("this character's journey was erased")
     else
-        Print("/hl opens the window · /hl status · /hl events [n] · /hl top <group> · /hl who · /hl probe · /hl pause · /hl export · /hl reset confirm")
+        Print("/hl opens the window · /hl status · /hl events [n] · /hl top <group> · /hl who · /hl probe · /hl pause · /hl export [full] · /hl reset confirm")
     end
 end
 

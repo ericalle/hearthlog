@@ -1,5 +1,13 @@
 # Hearthlog changelog
 
+## 0.3.32
+- `/hl export` is short now. The old string held every event and every step, which for a character with
+  a couple hundred hours is over a million characters, too long to copy. The new one has the totals, the
+  top 25 of each list, levels, deaths, dungeon runs and boss kills: about 57 KB for that same character.
+- `/hl export full` gives the whole record as before. Past a few hundred KB it says where the saved file
+  is, which holds the same and is easier to send.
+- Sharing with `/hl share` still sends the whole record.
+
 ## 0.3.31
 - Deaths that were logged twice before 0.3.30 are taken back out the first time you log in, along with
   what was counted from them: PvP deaths, who killed you, deaths per dungeon run.

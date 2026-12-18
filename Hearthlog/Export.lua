@@ -5,8 +5,9 @@ local Print = ns.Print
 -- EXPORT: the character's data as a paste-able string
 -- =========================================================
 -- The character's data serialized, compressed and base64-encoded into one
--- string, shown in a window with the text selected. The SavedVariables file
--- (WTF/Account/<ACCOUNT>/SavedVariables/Hearthlog.lua) holds the same data.
+-- string, shown in a window with the text selected. /hl export is a short
+-- summary; /hl export full is everything, which the SavedVariables file
+-- (WTF/Account/<ACCOUNT>/SavedVariables/Hearthlog.lua) holds as well.
 
 local function Serialize(v, out, depth)
     local t = type(v)
@@ -91,9 +92,72 @@ local function LZW(input)
     return table.concat(out)
 end
 
-function ns.ExportString()
+-- ---------------------------------------------------------
+-- The short export
+-- ---------------------------------------------------------
+-- The whole record of a well-played character is a megabyte or more as a string (seen: 1,616 KB for a
+-- level 59 with 227 hours), which nobody can copy out of a window. Nine tenths of that is the event log
+-- and the steps walked. A summary of the year needs neither in full, so /hl export gives this instead:
+--   totals, records, sessions and the game's own statistics, whole;
+--   each list cut to its top entries, with what was left out added up beside it;
+--   only the events that mark something (a level, a death, a dungeon run, a boss), without their bulk.
+-- /hl export full is the whole record, as before. The saved file holds that too.
+local TOP = 25
+local KEEP = { LEVEL = true, DEATH = true, INST_OUT = true, BOSS = true, WIPE = true, DUEL = true, GUILD = true,
+    ACHIEVE = true, STANDING = true, MOUNT = true, GZ = true }
+local DROP = { party = true, mobs = true, gear = true, talents = true, npc = true, recap = true, guess = true,
+    from = true, xpk = true, st = true }
+
+local function Score(rec) return type(rec) == "table" and (tonumber(rec.d) or tonumber(rec.n)) or 0 end
+local function TopOf(list)
+    local rows = {}
+    for id, rec in pairs(list) do rows[#rows + 1] = { id = id, rec = rec, s = Score(rec) } end
+    table.sort(rows, function(a, b)
+        if a.s ~= b.s then return a.s > b.s end
+        return tostring(a.id) < tostring(b.id)
+    end)
+    local kept, left = {}, nil
+    for i, row in ipairs(rows) do
+        if i <= TOP then
+            kept[row.id] = row.rec
+        else
+            left = left or { k = 0, n = 0, d = 0 }
+            left.k = left.k + 1
+            if type(row.rec) == "table" then
+                left.n = left.n + (tonumber(row.rec.n) or 0)
+                left.d = left.d + (tonumber(row.rec.d) or 0)
+            end
+        end
+    end
+    return kept, left
+end
+
+function ns.ShortRecord(char)
+    local out = { short = TOP, meta = char.meta, counters = char.counters, records = char.records,
+        sessions = char.sessions, stats = char.stats, tallies = {}, left = {}, events = {} }
+    for group, list in pairs(char.tallies or {}) do
+        if type(list) == "table" then out.tallies[group], out.left[group] = TopOf(list) end
+    end
+    for _, e in ipairs(char.events or {}) do
+        if KEEP[e.k] then
+            local slim = {}
+            for field, value in pairs(e) do
+                if not DROP[field] then slim[field] = value end
+            end
+            out.events[#out.events + 1] = slim
+        end
+    end
+    return out
+end
+
+-- full: every event and every step. Otherwise the short one.
+function ns.ExportString(full)
     local out = {}
-    Serialize({ key = ns.key, maps = ns.db.maps, char = ns.char }, out, 0)
+    if full then
+        Serialize({ key = ns.key, maps = ns.db.maps, char = ns.char }, out, 0)
+    else
+        Serialize({ key = ns.key, char = ns.ShortRecord(ns.char) }, out, 0)
+    end
     local raw = table.concat(out)
     return "HL2:" .. Base64(LZW(raw))
 end
@@ -138,15 +202,22 @@ local function Window()
     return frame
 end
 
-function ns.ShowExport()
+function ns.ShowExport(arg)
+    local full = strtrim(arg or ""):lower() == "full"
     if ns.Track then ns.Track.Flush() end
-    local text = ns.ExportString()
+    local text = ns.ExportString(full)
     local f = Window()
     f.box:SetText(text)
     f:Show()
     f.box:SetFocus()
     f.box:HighlightText()
-    Print(string.format("export string: %d KB", math.floor(#text / 1024)))
+    local kb = math.floor(#text / 1024 + 0.5)
+    if full then
+        Print(string.format("full export: %d KB, every event and every step.%s", kb,
+            kb > 300 and " That is a lot to copy. The saved file holds the same: WTF/Account/<account>/SavedVariables/Hearthlog.lua" or ""))
+    else
+        Print(string.format("export: %d KB. Totals, top lists, levels, deaths and dungeon runs. /hl export full has every event and step.", kb))
+    end
 end
 
 ns.LOADED.Export = true
